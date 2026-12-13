@@ -1,0 +1,8 @@
+
+*.pyc
+*.pyo
+.vscode/**
+.venv/**
+pyphi.log
+error.log
+logs/**
