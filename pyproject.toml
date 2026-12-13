@@ -1,7 +1,7 @@
 [project]
-name = "confidence"
+name = "philearn"
 version = "0.1.0"
-description = "LLM metacognitive confidence project"
+description = "A Systematic Investigation of Φ-Reward Learnability in Large Language Models"
 readme = "README.md"
 requires-python = "==3.11.*"
 
