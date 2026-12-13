@@ -12,7 +12,7 @@ class iit_learnability_gsm8k_mistral_7b_instruct_v0_3(iit_learnability_self_cons
     def get_dataset(self) -> gsm8k_dataset:
         if self.dataset is None:
             config = dataset_config(self.modelname)
-            config.set_max_test_dataset_size(5)
+            config.set_max_test_dataset_size(500)
             self.dataset = gsm8k_dataset(config)
         return self.dataset
 
