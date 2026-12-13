@@ -1,10 +1,11 @@
-from dataclasses import dataclass
-from typing import Optional
+from dataclasses import dataclass, field
+from typing import Optional, List
 
 @dataclass
-class log_entity:
+class iit_learnability_calculate_log_entity:
 
     ID : Optional[str] = None
+    self_consistency_ID : Optional[str] = None
     sample_ID : Optional[str] = None
     problem_id : Optional[str] = None
     split : Optional[str] = None
@@ -12,11 +13,24 @@ class log_entity:
     prompt : Optional[str] = None
     target : Optional[str] = None
 
+    completion : Optional[str] = None
+    token_count : Optional[int] = None
+    final_answer : Optional[str] = None
+    compared_final_answer : Optional[str] = None
+    accuracy : Optional[bool] = None
+
+    iit_reward_settings : Optional[str] = None
+    iit_reward_raw_actual : Optional[float] = 0.0
+    iit_reward_raw : Optional[float] = 0.0
+    iit_reward : Optional[float] = 0.0
+
     def equal(self, x):
         return self.ID == x.ID
 
     def validate(self): 
         if self.ID is None:
+            raise Exception('ID is required')
+        if self.self_consistency_ID is None:
             raise Exception('ID is required')
         if self.sample_ID is None:
             raise Exception('Sample ID is required')
@@ -26,4 +40,6 @@ class log_entity:
             raise Exception('split is required')
         if self.target is None:
             raise Exception('target is required')
-
+        if self.iit_reward_settings is None:
+            raise Exception('target is required')
+        

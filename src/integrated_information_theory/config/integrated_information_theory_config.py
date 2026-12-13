@@ -15,6 +15,7 @@ class integrated_information_theory_config(ABC):
 
     last_layer_computation_type: Optional[last_layer_computation_type_enum] = None 
     last_layer_computation_param : Optional[float] = None
+    coefficient_accuracy_reward : Optional[float] = None
 
     def validate(self): 
         if self.name is None:
@@ -43,6 +44,9 @@ class integrated_information_theory_config(ABC):
             raise Exception('last layer computation type has not been correctly determined')
         if self.last_layer_computation_param is None:
             raise Exception('last layer computation param is required')
+
+        if self.coefficient_accuracy_reward is None:
+            raise Exception('coefficient accuracy reward is required')
         
 
     

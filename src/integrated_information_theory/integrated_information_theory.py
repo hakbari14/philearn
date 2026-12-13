@@ -351,7 +351,7 @@ class integrated_information_theory(ABC):
 
         return iit_entity_list
 
-    def get_config(self): 
+    def get_config(self) -> integrated_information_theory_config: 
         return self.config
 
     def set_config(self, value): 
