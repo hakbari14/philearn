@@ -110,7 +110,7 @@ class iit_learnability_self_consistency(ABC):
                 logging.exception("An exception occurred")                        
                 print(f"[WARN]: {e}")
             
-       
+        self.print_generate_response(entity_list)
         self.released_gpu_memory(model, tokenizer)
         return entity_list
 
@@ -179,6 +179,21 @@ class iit_learnability_self_consistency(ABC):
         log.accuracy = detail_entity.accuracy
         return log
         
+
+    def print_generate_response(self, entity_list: list[iit_learnability_entity]) -> None: 
+        detail_entity_count = sum(len(entity.consistency_list) for entity in entity_list)
+        correct_count = sum(
+            detail_entity.accuracy
+            for entity in entity_list
+            for detail_entity in entity.consistency_list
+        )
+
+        accuracy = correct_count / detail_entity_count if detail_entity_count > 0 else 0.0
+
+        print(f"Count: {len(entity_list)}")
+        print(f"Completion Count: {detail_entity_count}")
+        print(f"Correct Count: {correct_count}")
+        print(f"Accuracy: {accuracy:.2%}")
 
     def released_gpu_memory(self, model, tokenizer) -> None:
         del model
