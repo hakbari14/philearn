@@ -19,7 +19,7 @@ class iit_learnability_gpqa_deepSeek_r1_distill_qwen_7b(iit_learnability_self_co
         return 15000
 
     def create_logger(self, run_number) -> iit_learnability_logger:
-        return iit_learnability_logger(filename = f'logs/iit_learnability/gpqa_deepseek_r1_7b/run_{run_number}/iit_learnability_gpqa_deepSeek_r1_distill_qwen_7b.parquet')
+        return iit_learnability_logger(filename = f'logs/iit_learnability/gpqa/deepSeek_r1_distill_qwen_7b/run_{run_number}/iit_learnability_gpqa_deepSeek_r1_distill_qwen_7b.parquet')
 
 
 t = iit_learnability_gpqa_deepSeek_r1_distill_qwen_7b(modelname='deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', num_sequences=128)

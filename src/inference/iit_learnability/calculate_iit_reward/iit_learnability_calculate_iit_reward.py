@@ -61,26 +61,28 @@ class iit_learnability_calculate_iit_reward(ABC):
 
             self_consistency_logger = (self.create_logger_self_consistency(run_number))
             log_list: list[iit_learnability_log_entity] = (self_consistency_logger.load_logs_list())
-            
-            logger = self.create_logger(run_number)
-            idx: int = 0
-            for config in self.get_iit_config_list():
-                print(
-                    f"{'*' * 100} "
-                    f"{config.get_name()} "
-                    f"{'*' * 100}"
-                )
+            try:
+                logger = self.create_logger(run_number)
+                idx: int = 0
+                for config in self.get_iit_config_list():
+                    print(
+                        f"{'*' * 100} "
+                        f"{config.get_name()} "
+                        f"{'*' * 100}"
+                    )
 
-                result_list: list[iit_learnability_calculate_log_entity] = self.calculate_iit_reward_parallel(config, log_list)
-                for log in result_list:
-                    log.ID = idx
-                    idx += 1
+                    result_list: list[iit_learnability_calculate_log_entity] = self.calculate_iit_reward_parallel(config, log_list)
+                    for log in result_list:
+                        log.ID = idx
+                        idx += 1
 
-                logger.add_to_buffer_list(result_list)
-                logger.write_to_log_file()
+                    logger.convert_and_append(result_list)
+                    logger.flush()
 
-            print(f"{'*' * 210}")
-
+                print(f"{'*' * 210}")
+                
+            finally:
+                logger.close()
 
     def calculate_iit_reward_parallel(self, config: integrated_information_theory_config, log_list: list[iit_learnability_log_entity]) -> list[iit_learnability_calculate_log_entity]:
         if not log_list:

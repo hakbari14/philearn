@@ -3,7 +3,7 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfi
 from tqdm import tqdm
 from vllm import LLM, SamplingParams
 
-from integrated_information_theory.integrated_information_theory import integrated_information_theory
+from src.integrated_information_theory.integrated_information_theory import integrated_information_theory
 from src.inference.iit_learnability.self_consistency.iit_learnability_entity import iit_learnability_entity 
 from src.inference.iit_learnability.self_consistency.iit_learnability_detail_entity import iit_learnability_detail_entity 
 from src.inference.iit_learnability.self_consistency.logger.iit_learnability_log_entity import iit_learnability_log_entity
@@ -92,11 +92,14 @@ class iit_learnability_self_consistency(ABC):
                     
                     try:
                         final_answer, accuracy, compared_final_answer = self.get_dataset().extract_and_verify_final_answer(entity.prompt, str(detail_entity.completion), entity.target)
-                        if final_answer is None or compared_final_answer is None: continue
-                        detail_entity.final_answer = final_answer
-                        detail_entity.compared_final_answer = compared_final_answer
-                        detail_entity.accuracy = accuracy
+                        if final_answer is not None and compared_final_answer is not None:
+                            detail_entity.final_answer = final_answer
+                            detail_entity.compared_final_answer = compared_final_answer
+                            detail_entity.accuracy = accuracy
+                        else:
+                            detail_entity.accuracy = False
                     except Exception as e:
+                        detail_entity.accuracy = False
                         logging.exception("An exception occurred")                        
                         print(f"[WARN]: {e}")
                                         
@@ -150,7 +153,7 @@ class iit_learnability_self_consistency(ABC):
           
                 prompt_log_list.append(log)       
 
-            logger.append_log_files(prompt_log_list)
+            logger.convert_and_append(prompt_log_list)
             logger.flush()
             del prompt_log_list, prompt_emb
         

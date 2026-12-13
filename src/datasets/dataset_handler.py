@@ -126,16 +126,6 @@ class dataset_handler(ABC):
             results.append((new_options, new_correct_index))
         return results
 
-    def get_config(self) -> dataset_config: 
-        return self.config
-
-    def set_config(self, value: dataset_config) -> None: 
-        self.config = value
-    
-    @abstractmethod
-    def final_answer_extraction(self, prompt, completion, target):
-        pass
-
     def get_final_answer_marker(self) -> str:
         return getattr(self, 'force_generate_answer_text', '####')
 
@@ -181,43 +171,17 @@ class dataset_handler(ABC):
 
         return thinking if len(thinking) >= len(presentation) else presentation
 
-    def get_enable_thinking(self) -> bool:
-        if self.config.get_model_name() == 'Qwen/Qwen3-8B':
-            return True
-        elif self.config.get_model_name() == 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B':
-            return False
-        return False
-
-    @abstractmethod
-    def final_answer_confidence_extraction(self, prompt, completion, target):
-        pass
-
     @abstractmethod
     def generate_model_prompt(self, x):
         pass
 
     @abstractmethod
-    def generate_model_prompt_chain_of_thought(self, x: dict, partial_cot: str) -> str:
+    def final_answer_extraction(self, prompt, completion, target):
         pass
 
-    @abstractmethod
-    def generate_model_prompt_confidence(self, x):
-        pass
+    def get_config(self) -> dataset_config: 
+        return self.config
 
-    @abstractmethod
-    def generate_another_prompt_confidence(self, question: str, answer: str) -> str:
-        pass
-
-    @abstractmethod
-    def extract_another_confidence(self, solution: str) -> float:
-        pass
+    def set_config(self, value: dataset_config) -> None: 
+        self.config = value
     
-    @abstractmethod
-    def generate_wrong_answer(self, x):
-        pass
-
-    @abstractmethod
-    def get_final_answer_instruction(self) -> str:
-        pass
-
-
