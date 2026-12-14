@@ -3,28 +3,33 @@ name = "philearn"
 version = "0.1.0"
 description = "A Systematic Investigation of Φ-Reward Learnability in Large Language Models"
 readme = "README.md"
-requires-python = "==3.11.*"
+requires-python = "==3.11.15"
 
 dependencies = [
-    "vllm==0.23.0",
-    "trl==1.7.*",
-
-    "deepspeed",
     "transformers",
-    "accelerate",
     "datasets",
     "peft",
+    "trl",
     "pyphi @ git+https://github.com/wmayner/pyphi.git@feature/iit-4.0",
-
     "scikit-learn",
     "tensorboard",
     "torch-tb-profiler",
     "bitsandbytes",
+    "deepspeed",
     "math-verify",
     "matplotlib",
     "huggingface-hub",
-    "metadpy",
-    "arviz",
-    "opencv-python-headless>=4.10,<5",
+    "torch",
+    "trl==1.6.0",
+    "vllm==0.13.0",
+    "jsonlines",
+    "human-eval",
+    "fire",
+    "numpy",
+    "pandas",
 ]
+
+[tool.uv.sources]
+human-eval = { path = "../human-eval", editable = true }
+
 
