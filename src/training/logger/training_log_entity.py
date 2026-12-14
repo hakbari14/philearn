@@ -15,15 +15,18 @@ class training_log_entity:
     target : Optional[str] = None
 
     completion : Optional[str] = None
-    accuracy_reward : Optional[float] = None
     token_count : Optional[int] = None
     final_answer : Optional[str] = None
     compared_final_answer : Optional[str] = None
     completion_embedding_shape : Optional[str] = None
-
     completion_loss : Optional[str] = None
+
+    accuracy_reward : Optional[float] = None
+    accuracy_reward_after_coefficient : Optional[float] = 0.0
+
     iit_reward_raw : Optional[float] = None
     iit_reward : Optional[float] = None
+    iit_reward_after_coefficient : Optional[float] = 0.0
 
     accuracy : Optional[bool] = None
 

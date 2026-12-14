@@ -27,11 +27,16 @@ class training_logger(logger):
                 'Token_Count': log.token_count, 
                 'Final_Answer': log.final_answer,
                 'Compared_Final_Answer': log.compared_final_answer,
+                'Completion_Embedding_Shape': log.completion_embedding_shape,
+                'Completion_Loss': log.completion_loss,
                 'Accuracy_Reward': log.accuracy_reward,
+                'Accuracy_Reward_After_Coefficient': log.accuracy_reward_after_coefficient,
                 'Accuracy': log.accuracy,
+                'IIT_Reward_Raw': log.iit_reward_raw,
+                'IIT_Reward': log.iit_reward,
+                'IIT_Reward_After_Coefficient': log.iit_reward_after_coefficient,
                 }
             records.append(b)
             
         self.append(records)
         self.flush()
-

@@ -11,6 +11,7 @@ from src.inference.iit_learnability.self_consistency.logger.iit_learnability_log
 from src.datasets.dataset_handler import dataset_handler
 from src.utils.llm_representation import llm_representation
 from src.utils.enums_class import iit_layer_type_enum
+from src.utils.utility import my_utils
 
 import torch
 import gc
@@ -33,7 +34,8 @@ class iit_learnability_self_consistency(ABC):
             raise Exception('modelname is required')
         if self.num_sequences is None:
             raise Exception('num_sequences is required')
-        
+
+        self.modelname = my_utils.refine_modelname(self.modelname)
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.representation = llm_representation()
         self.iit_calculator_list = None

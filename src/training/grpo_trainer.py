@@ -7,20 +7,24 @@ from src.integrated_information_theory.integrated_information_theory import inte
 from src.integrated_information_theory.entity.iit_entity import iit_entity
 from src.utils.enums_class import training_type_enum
 from src.utils.llm_representation import llm_representation
+from src.utils.utility import my_utils
 import torch
 import gc 
+import numpy as np 
+
 
 class grpo_trainer(ABC): 
 
     def __init__(self, config: training_config) -> None:
         self.config = config
+        self.config.validate()
         self.representation = llm_representation()
         self.dataset = None
         self.model_config = None
         self.training_args = None
         self.trainer = None
         self.logger = None
-
+        self.config.model_name = my_utils.refine_modelname(self.config.model_name)
     
     def train(self):
         try:
@@ -57,7 +61,7 @@ class grpo_trainer(ABC):
             return []
 
     @torch.inference_mode()
-    def calculate_iit_reward(self, completions, target=None, tokenizer=None, **kwargs):
+    def calculate_iit_reward(self, completions, target=None, tokenizer=None, log_metric=None, **kwargs):
         prompts = kwargs.get("prompts") or kwargs.get("prompt") or kwargs.get("inputs")
         split_list = kwargs.get("split")     # list[str], e.g. "train"/"eval"
         sample_ids = kwargs.get("sample_id") # list[int]
@@ -126,22 +130,34 @@ class grpo_trainer(ABC):
                 calculated_entity_list: list[iit_entity] = list(filter(lambda r: r.key == x.key , calculated_list))
                 if calculated_entity_list is not None and len(calculated_entity_list) == 1:
                     calculated_entity = calculated_entity_list[0]
-                    log.iit_reward = calculated_entity.iit_reward
                     log.iit_reward_raw = calculated_entity.iit_reward_raw
-                    log.iit_reward_coefficient_accuracy = calculated_entity.iit_reward_raw * (1.0 - self.get_iit_calculator().get_config().coefficient_accuracy_reward)
+                    log.iit_reward = calculated_entity.iit_reward
+                    log.iit_reward_after_coefficient = log.iit_reward * (1.0 - self.config.coefficient_accuracy_reward)
 
                 log_list.append(log)
-                iit_reward = log.iit_reward_coefficient_accuracy if log.iit_reward_coefficient_accuracy is not None else 0.0
-                rewards.append(iit_reward)
+                rewards.append(log.iit_reward_after_coefficient)
             except Exception as e:
                 rewards.append(0.0)
                 print(f"[Error] calculate_iit_reward[create log]: {e}")
+
+        if log_metric is not None:
+            iit_reward_raw_list = [log.iit_reward_raw for log in log_list]            
+            log_metric("step_iit_reward_raw", float(np.mean(iit_reward_raw_list)))
+            log_metric("step_iit_reward_raw_std", float(np.std(iit_reward_raw_list)))
+
+            iit_reward_list = [log.iit_reward for log in log_list]            
+            log_metric("step_iit_reward", float(np.mean(iit_reward_list)))
+            log_metric("step_iit_reward_std", float(np.std(iit_reward_list)))
+
+            iit_reward_after_coefficient_list = [log.iit_reward_after_coefficient for log in log_list]            
+            log_metric("step_iit_reward_after_coefficient", float(np.mean(iit_reward_after_coefficient_list)))
+            log_metric("step_iit_reward_after_coefficient_std", float(np.std(iit_reward_after_coefficient_list)))
 
         self.get_logger().convert_and_append()
         self.get_logger().flush()
         return rewards
 
-    def accuracy_reward(self, completions, target, **kwargs):
+    def accuracy_reward(self, completions, target, log_metric=None, **kwargs):
         rewards = []
         split_list = kwargs.get("split")     
         sample_ids = kwargs.get("sample_id") 
@@ -153,7 +169,12 @@ class grpo_trainer(ABC):
 
         log_list: list[training_log_entity] = self.get_log_list(trainer_global_step, split_list, sample_ids, problem_ids, questions, prompts, completions, target)
         for log in log_list: 
-            rewards.append(log.accuracy_reward)
+            rewards.append(log.accuracy_reward_after_coefficient)
+
+        if log_metric is not None:
+            accuracy_list = [log.accuracy_reward for log in log_list]            
+            log_metric("step_accuracy_reward", float(np.mean(accuracy_list)))
+            log_metric("step_accuracy_reward_std", float(np.std(accuracy_list)))
 
         if training_type_enum.ACCURACY_REWARD == self.config.training_type:
             self.get_logger().convert_and_append(log_list)
@@ -194,7 +215,8 @@ class grpo_trainer(ABC):
 
                 log.final_answer = answer
                 log.compared_final_answer = compared_final_answer
-                log.accuracy_reward = self.config.acurray_reward_coefficient * acc_reward
+                log.accuracy_reward = acc_reward
+                log.accuracy_reward_after_coefficient = log.accuracy_reward * self.config.coefficient_accuracy_reward
             except Exception:
                 log.accuracy = False
                 log.accuracy_reward = 0.0
