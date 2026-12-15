@@ -2,7 +2,6 @@ from src.utils.logger import logger
 from src.inference.iit_learnability.calculate_iit_reward.logger.iit_learnability_calculate_log_entity import iit_learnability_calculate_log_entity
 
 import pandas as pd 
-import numpy as np
 import pyarrow as pa
 
 class iit_learnability_calculate_logger(logger): 
@@ -33,8 +32,6 @@ class iit_learnability_calculate_logger(logger):
                 "IIT_Reward_Raw_Actual": pa.float64(),
                 "IIT_Reward_Raw": pa.float64(),
                 "IIT_Reward": pa.float64(),
-
-                "Completion_Mean_Representation": pa.list_(pa.list_(pa.float32())),
             } 
                        
         )
@@ -64,10 +61,6 @@ class iit_learnability_calculate_logger(logger):
             log.iit_reward_raw = a_row["IIT_Reward_Raw"]
             log.iit_reward = a_row["IIT_Reward"]
 
-            completion_mean_representation = a_row["Completion_Mean_Representation"]
-            if completion_mean_representation is not None:
-                log.completion_mean_representation = np.stack(completion_mean_representation)
-            
             log_list.append(log)
 
         return log_list
@@ -93,12 +86,6 @@ class iit_learnability_calculate_logger(logger):
                 'IIT_Reward_Raw_Actual': log.iit_reward_raw_actual, 
                 'IIT_Reward_Raw': log.iit_reward_raw, 
                 'IIT_Reward': log.iit_reward, 
-                'Completion_Mean_Representation': (
-                    np.asarray(log.completion_mean_representation, dtype=np.float32)
-                    .tolist()
-                    if log.completion_mean_representation is not None
-                    else None
-                ),
                 }
             records.append(b)
             

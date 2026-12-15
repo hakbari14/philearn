@@ -1,6 +1,7 @@
 from src.inference.predictability.training.iit_reward_predictability_mlp import iit_reward_predictability_mlp
 from src.inference.predictability.training.iit_reward_predictability_logistic_regression import iit_reward_predictability_logistic_regression
 from src.inference.iit_learnability.calculate_iit_reward.logger.iit_learnability_calculate_logger import iit_learnability_calculate_logger
+from src.inference.iit_learnability.self_consistency.logger.iit_learnability_logger import iit_learnability_logger
 from abc import ABC, abstractmethod
 import pandas as pd
 import numpy as np
@@ -19,9 +20,7 @@ class iit_predictive_learnability(ABC):
         for run_number in range(from_run_number,to_run_number):
             print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
             
-            logger = self.create_logger(run_number)
-            df = pd.read_parquet(logger.filename)
-
+            df = self.transfer_representations(run_number)
             results = []
 
             # learner = iit_reward_predictability_logistic_regression(dataframe = df, low_high_ratio = self.low_high_ratio, test_size = self.test_size)
@@ -145,7 +144,23 @@ class iit_predictive_learnability(ABC):
 
         return float(np.mean(subset_max_values))
 
-   
+
+    def transfer_representations(self, run_number: int) -> pd.DataFrame:
+        logger = self.create_logger(run_number)
+        source_df = pd.read_parquet(logger.filename)
+
+        self_consistency_logger = self.create_logger_self_consistency(run_number)
+        target_df = pd.read_parquet(self_consistency_logger.filename)
+
+        representation_map = target_df.set_index("ID")["Completion_Mean_Representation"]
+        result_df = source_df.copy()
+        result_df["Completion_Mean_Representation"] = result_df["Self_Consistency_ID"].map(representation_map)
+        return result_df
+    
+    @abstractmethod
+    def create_logger_self_consistency(self, run_number: int) -> iit_learnability_logger:
+        pass
+
     @abstractmethod
     def create_logger(self, run_number) -> iit_learnability_calculate_logger:
         pass

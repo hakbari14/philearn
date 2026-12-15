@@ -95,7 +95,7 @@ class iit_reward_predictability_mlp:
             return None
 
     def prepare_dataframe(self):
-        df = self.df.copy()
+        df = self.df
 
         required_columns = [
             self.prompt_column,

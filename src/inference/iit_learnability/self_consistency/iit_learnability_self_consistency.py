@@ -73,8 +73,8 @@ class iit_learnability_self_consistency(ABC):
             
             entity = iit_learnability_entity()
             entity.ID = i
-            entity.sample_ID = x['sample_id']
-            entity.problem_id = x['problem_id']
+            entity.sample_ID = str(x["sample_id"]) if x["sample_id"] is not None else None
+            entity.problem_id = str(x["problem_id"]) if x["problem_id"] is not None else None
             entity.split = x['split']
             entity.question = x['question']
             entity.prompt = x['prompt']

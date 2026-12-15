@@ -189,7 +189,6 @@ class iit_learnability_calculate_iit_reward(ABC):
             new_log.compared_final_answer = log.compared_final_answer
             new_log.token_count = log.token_count
             new_log.accuracy = log.accuracy
-            new_log.completion_mean_representation = log.completion_mean_representation
 
             new_log.iit_reward_settings = config.name
             new_log.iit_reward = entity.get_iit_reward()

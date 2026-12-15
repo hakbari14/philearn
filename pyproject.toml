@@ -27,6 +27,7 @@ dependencies = [
     "fire",
     "numpy",
     "pandas",
+    "mistral-common[hf-hub]",
 ]
 
 [tool.uv.sources]
