@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Optional, List
+import numpy as np 
 
 @dataclass
 class iit_learnability_log_entity:
@@ -19,10 +20,10 @@ class iit_learnability_log_entity:
     compared_final_answer : Optional[str] = None
     accuracy : Optional[bool] = None
 
-    completion_mean_representation : Optional[str] = None
-    iit_completion_embedding_3 : Optional[str] = None
-    iit_completion_embedding_4 : Optional[str] = None
-    iit_completion_embedding_5 : Optional[str] = None
+    completion_mean_representation: Optional[np.ndarray] = None
+    iit_completion_embedding_3: Optional[np.ndarray] = None
+    iit_completion_embedding_4: Optional[np.ndarray] = None
+    iit_completion_embedding_5: Optional[np.ndarray] = None
     
     def equal(self, x):
         return self.ID == x.ID

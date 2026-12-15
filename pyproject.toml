@@ -8,7 +8,7 @@ requires-python = "==3.11.15"
 dependencies = [
     "transformers",
     "datasets",
-    "peft",
+    "peft==0.18.0",
     "trl",
     "pyphi @ git+https://github.com/wmayner/pyphi.git@feature/iit-4.0",
     "scikit-learn",

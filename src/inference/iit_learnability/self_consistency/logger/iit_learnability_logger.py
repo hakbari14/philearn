@@ -13,10 +13,24 @@ class iit_learnability_logger(logger):
             buffer_size=1024,
 
             column_types={
+                "ID": pa.string(),
+                "Sample_ID": pa.string(),
+                "problem_id": pa.string(),
+                "Split": pa.string(),
+                "Question": pa.string(),
+                "Prompt": pa.string(),
+                "Target": pa.string(),
+
+                "Completion": pa.string(),
+                "Token_Count": pa.int64(),
+                "Final_Answer": pa.string(),
+                "Compared_Final_Answer": pa.string(),
+                "Accuracy": pa.bool_(),
+
+                "Completion_Mean_Representation": pa.list_(pa.list_(pa.float32())),
                 "IIT_Completion_Embedding_3": pa.list_(pa.list_(pa.float32())),
                 "IIT_Completion_Embedding_4": pa.list_(pa.list_(pa.float32())),
                 "IIT_Completion_Embedding_5": pa.list_(pa.list_(pa.float32())),
-                "Completion_Mean_Representation": pa.list_(pa.list_(pa.float32()))
             }
         )
 

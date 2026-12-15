@@ -149,9 +149,6 @@ class grpo_trainer(ABC):
             log_metric("step_iit_reward", float(np.mean(iit_reward_list)))
             log_metric("step_iit_reward_std", float(np.std(iit_reward_list)))
 
-            iit_reward_after_coefficient_list = [log.iit_reward_after_coefficient for log in log_list]            
-            log_metric("step_iit_reward_after_coefficient", float(np.mean(iit_reward_after_coefficient_list)))
-            log_metric("step_iit_reward_after_coefficient_std", float(np.std(iit_reward_after_coefficient_list)))
 
         self.get_logger().convert_and_append()
         self.get_logger().flush()

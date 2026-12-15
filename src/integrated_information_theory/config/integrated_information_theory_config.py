@@ -8,10 +8,18 @@ from typing import Optional
 class integrated_information_theory_config(ABC): 
 
     name: Optional[str] = None
+    
+    adaptive_dim : Optional[bool] = None
+    is_fixed_coefficient : Optional[bool] = None
+    coefficient_mean_reward_dimension : Optional[float] = 0.5
+    coefficient_std_reward_dimension : Optional[float] = 0.5
+    
     reduced_dimension : Optional[int] = None
     tpm_creation_type: Optional[tpm_creation_type_enum] = None
     layer_type: Optional[iit_layer_type_enum] = None 
     threashold_type: Optional[iit_threashold_type_enum] = None 
+    granularity: Optional[granularity_enum] = None 
+    chunk_size: Optional[int] = None 
 
     last_layer_computation_type: Optional[last_layer_computation_type_enum] = None 
     last_layer_computation_param : Optional[float] = None

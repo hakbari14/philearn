@@ -6,3 +6,4 @@
 pyphi.log
 error.log
 logs/**
+live_logs/**

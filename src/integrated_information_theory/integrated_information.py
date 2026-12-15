@@ -1,6 +1,5 @@
-from src.integrated_information_theory.config.integrated_information_theory_config import integrated_information_theory_config
-from src.integrated_information_theory.entity.iit_entity import iit_entity
-from .integrated_information_theory import integrated_information_theory
+from src.integrated_information_theory.integrated_information_theory import integrated_information_theory
+from src.integrated_information_theory.config.integrated_information_config import integrated_information_config
 from src.utils.enums_class import ii_phi_type_enum
 from itertools import combinations
 
@@ -11,11 +10,11 @@ pyphi.config.PROGRESS_BARS = False
 
 class integrated_information(integrated_information_theory):
 
-    def __init__(self, config: integrated_information_theory_config):
-        super().__init__(config)
+    def __init__(self, config, verbose = True):
+        super().__init__(config, verbose=verbose)
 
 
-    def calculate_iit(self, entity: iit_entity, tpm_sbs: np.ndarray, weights_ts: np.ndarray) -> float:
+    def calculate_iit(self, entity, tpm_sbs, weights_ts):
         # This function computes the mean of phi_max for a time-series.
         # Inputs:
         # 1) tpm_sbs;   State-by-State form, dimensions n_states X n_states
@@ -55,7 +54,6 @@ class integrated_information(integrated_information_theory):
                     [(x, 0) for x in all_potential_mechanisms]
                 )
                 candidate_complex_units = range(network.size)
-
                 try:
                     candidate_complex = pyphi.Subsystem(substrate, substrate_state, nodes=candidate_complex_units)
                     dir(pyphi)
@@ -84,7 +82,7 @@ class integrated_information(integrated_information_theory):
 
         weights_non_zero = weights_ts[np.where(weights_ts != 0)]
         mean_phi = np.sum(phi_values * weights_non_zero)
-        entity.iit_reward_raw = mean_phi
+        entity.set_iit_reward_raw(mean_phi)
         return mean_phi
 
     def all_subsets(self, n, thresh=1):
@@ -107,4 +105,6 @@ class integrated_information(integrated_information_theory):
 
         return subset_list
 
+    def get_config(self) -> integrated_information_config: 
+        return super().get_config()    
 

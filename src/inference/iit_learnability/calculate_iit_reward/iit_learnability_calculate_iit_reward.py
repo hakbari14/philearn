@@ -67,7 +67,7 @@ class iit_learnability_calculate_iit_reward(ABC):
                 for config in self.get_iit_config_list():
                     print(
                         f"{'*' * 100} "
-                        f"{config.get_name()} "
+                        f"{config.name} "
                         f"{'*' * 100}"
                     )
 
@@ -107,7 +107,7 @@ class iit_learnability_calculate_iit_reward(ABC):
                     futures[future] = (sample_ID, len(batch))
 
             # Collect and merge results in the main process
-            with tqdm(total=len(log_list), desc=config.get_name()) as progress_bar:
+            with tqdm(total=len(log_list), desc = config.name) as progress_bar:
                 for future in as_completed(futures):
                     sample_ID, batch_size = futures[future]
 
@@ -129,7 +129,7 @@ class iit_learnability_calculate_iit_reward(ABC):
 
     @staticmethod
     def calculate_iit_reward_iit_calculator(config: integrated_information_theory_config, batch: list[iit_learnability_log_entity]) -> list[iit_learnability_calculate_log_entity]:
-        reduced_dim = config.get_reduced_dim()
+        reduced_dim = config.reduced_dimension
         entity_list: list[iit_entity] = []
         # Step 1: Create IIT entities
         for log in batch:
@@ -189,8 +189,9 @@ class iit_learnability_calculate_iit_reward(ABC):
             new_log.compared_final_answer = log.compared_final_answer
             new_log.token_count = log.token_count
             new_log.accuracy = log.accuracy
+            new_log.completion_mean_representation = log.completion_mean_representation
 
-            new_log.iit_reward_settings = config.get_name()
+            new_log.iit_reward_settings = config.name
             new_log.iit_reward = entity.get_iit_reward()
             new_log.iit_reward_raw = entity.get_iit_reward_raw()
             new_log.iit_reward_raw_actual = entity.get_iit_reward_raw_actual()
@@ -204,163 +205,32 @@ class iit_learnability_calculate_iit_reward(ABC):
         config_list: list[intrinsic_information_config] = []
 
         config = intrinsic_information_config()
-        config.set_name("IIR_Some_Average_Dim5")
-        config.set_adaptive_dim(False)
-        config.set_calculation_type(ii_calculation_type_enum.SUM)
-        config.set_reduced_dim(5)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.AVERAGE)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
+        config.name = "IIR_Some_Average_Dim_5"
+        config.adaptive_dim = False
+        config.calculation_type = ii_calculation_type_enum.SUM
+        config.reduced_dimension = 5
+        config.granularity = granularity_enum.TOKEN
+        config.tpm_creation_type = tpm_creation_type_enum.PROMPT
+        config.layer_type = iit_layer_type_enum.SOME
+        config.threashold_type = iit_threashold_type_enum.AVERAGE
+        config.last_layer_computation_type = last_layer_computation_type_enum.EXP
+        config.last_layer_computation_param = 0.8
         config_list.append(config)
 
         config = integrated_information_config()
-        config.set_name("Phi_S_Some_Average_Dim4")
-        config.set_adaptive_dim(False)
-        config.set_phi_type(ii_phi_type_enum.SYSTEM_PHI)
-        config.set_reduced_dim(4)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.AVERAGE)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-
-        config = integrated_information_config()
-        config.set_name("Phi_Some_Average_Dim4")
-        config.set_adaptive_dim(False)
-        config.set_phi_type(ii_phi_type_enum.BIG_PHI)
-        config.set_reduced_dim(4)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.AVERAGE)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-        
-        config = intrinsic_information_config()
-        config.set_name("IIR_Some_Average_Dim3")
-        config.set_adaptive_dim(False)
-        config.set_calculation_type(ii_calculation_type_enum.SUM)
-        config.set_reduced_dim(3)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.AVERAGE)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-
-        config = intrinsic_information_config()
-        config.set_name("IIR_Some_Average_Dim4")
-        config.set_adaptive_dim(False)
-        config.set_calculation_type(ii_calculation_type_enum.SUM)
-        config.set_reduced_dim(4)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.AVERAGE)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-
-        config = intrinsic_information_config()
-        config.set_name("IIR_Some_Median_Dim3")
-        config.set_adaptive_dim(False)
-        config.set_calculation_type(ii_calculation_type_enum.SUM)
-        config.set_reduced_dim(3)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.MEDIAN)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-
-        config = intrinsic_information_config()
-        config.set_name("IIR_Some_Median_Dim4")
-        config.set_adaptive_dim(False)
-        config.set_calculation_type(ii_calculation_type_enum.SUM)
-        config.set_reduced_dim(4)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.MEDIAN)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-
-        config = integrated_information_config()
-        config.set_name("Phi_Some_Average_Dim3")
-        config.set_adaptive_dim(False)
-        config.set_phi_type(ii_phi_type_enum.BIG_PHI)
-        config.set_reduced_dim(3)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.AVERAGE)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-        
-        config = integrated_information_config()
-        config.set_name("Phi_Some_Median_Dim3")
-        config.set_adaptive_dim(False)
-        config.set_phi_type(ii_phi_type_enum.BIG_PHI)
-        config.set_reduced_dim(3)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.MEDIAN)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
-        config_list.append(config)
-        
-        config = integrated_information_config()
-        config.set_name("Phi_Some_Median_Dim4")
-        config.set_adaptive_dim(False)
-        config.set_phi_type(ii_phi_type_enum.BIG_PHI)
-        config.set_reduced_dim(4)
-        config.set_granularity(granularity_enum.TOKEN)
-        config.set_layer_type(iit_layer_type_enum.SOME)
-        config.set_threashold_type(iit_threashold_type_enum.MEDIAN)
-        config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-        config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-        config.set_last_layer_computation_param(0.09)
+        config.name = "Phi_Some_Average_Dim_4"
+        config.adaptive_dim = False
+        config.phi_type = ii_phi_type_enum.BIG_PHI
+        config.reduced_dimension = 4
+        config.granularity = granularity_enum.TOKEN
+        config.layer_type = iit_layer_type_enum.SOME
+        config.threashold_type = iit_threashold_type_enum.AVERAGE
+        config.tpm_creation_type = tpm_creation_type_enum.PROMPT
+        config.last_layer_computation_type = last_layer_computation_type_enum.EXP
+        config.last_layer_computation_param = 0.09
         config_list.append(config)
         
         return config_list
-
-    def print_groups_statistics(self, run_number: int) -> None:
-        logger = self.create_logger(run_number)
-        df = pd.read_csv(logger.get_log_file_name())
-        
-        min_records = 100
-
-        # 1. Calculate the number of records in each group
-        grouped_df = (
-            df.groupby(["IIT_Reward_Settings", "Sample_ID"])
-            .size()
-            .reset_index(name="Record_Count")
-        )
-
-        # 2. Keep groups with at least min_records records
-        filtered_df = grouped_df[
-            grouped_df["Record_Count"] >= min_records
-        ].copy()
-
-        # 3. Count unique Sample_IDs for each IIT_Reward_Settings
-        result_df = (
-            filtered_df.groupby("IIT_Reward_Settings")["Sample_ID"]
-            .nunique()
-            .reset_index(name="Sample_Count")
-        )
-
-        print(result_df.to_string(index=False))
 
     @abstractmethod
     def create_logger_self_consistency(self, run_number: int) -> iit_learnability_logger:

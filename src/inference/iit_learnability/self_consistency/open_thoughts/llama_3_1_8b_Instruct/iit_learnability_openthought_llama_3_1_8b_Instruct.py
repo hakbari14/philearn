@@ -20,7 +20,7 @@ class iit_learnability_openthought_llama_3_1_8b_Instruct(iit_learnability_self_c
         return 5000
 
     def create_logger(self, run_number) -> iit_learnability_logger:
-        return iit_learnability_logger(filename = f'logs/iit_learnability/openthought_llama_3_1_8b_Instruct/run_{run_number}/iit_learnability_openthought_llama_3_1_8b_Instruct.parguet')
+        return iit_learnability_logger(filename = f'logs/iit_learnability/open_thoughts/llama_3_1_8b_Instruct/run_{run_number}/iit_learnability_openthought_llama_3_1_8b_Instruct.parguet')
 
 
 t = iit_learnability_openthought_llama_3_1_8b_Instruct(modelname='meta-llama/Llama-3.1-8B-Instruct', num_sequences=128)

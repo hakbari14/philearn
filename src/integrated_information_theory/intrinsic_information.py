@@ -1,7 +1,6 @@
-from src.integrated_information_theory.config.integrated_information_theory_config import integrated_information_theory_config
-from src.integrated_information_theory.entity.iit_entity import iit_entity
-from .integrated_information_theory import integrated_information_theory
-from ..utils.enums_class import ii_calculation_type_enum
+from src.integrated_information_theory.integrated_information_theory import integrated_information_theory
+from src.integrated_information_theory.config.intrinsic_information_config import intrinsic_information_config
+from src.utils.enums_class import ii_calculation_type_enum
 import numpy as np
 import math 
 import pyphi
@@ -9,15 +8,15 @@ import pyphi
 
 class intrinsic_information(integrated_information_theory):
 
-    def __init__(self, config: integrated_information_theory_config):
-        super().__init__(config)
+    def __init__(self, config, verbose = True):
+        super().__init__(config, verbose=verbose)
 
 
-    def calculate_iit(self, entity: iit_entity, tpm_sbs: np.ndarray, weights_ts: np.ndarray) -> float:
-        entity.iit_reward_raw_actual = self.calculate_iit_actual(entity, tpm_sbs)
+    def calculate_iit(self, entity, tpm_sbs, weights_ts):
+        entity.set_iit_reward_raw_actual(self.calculate_iit_actual(entity, tpm_sbs))
         return self.calculate_iit_maximal(entity, tpm_sbs, weights_ts)
 
-    def calculate_iit_maximal(self, entity: iit_entity, tpm_sbs, weights_ts) -> float:
+    def calculate_iit_maximal(self, entity, tpm_sbs, weights_ts):
 
         # This function computes the mean of max of intrinsic information for a time-series.
         # Inputs:
@@ -44,8 +43,14 @@ class intrinsic_information(integrated_information_theory):
 
                 p_unconstraint_effect = tbs_columns_average[effect_state]
                 p_selectivity = p_constraint_effect
+                p_informativeness = math.log(p_constraint_effect / p_unconstraint_effect)
+                
+                if not self.has_informativeness(): 
+                    p_informativeness = 1.0
+                if not self.has_selectivity(): 
+                    p_selectivity = 1.0
 
-                ii_e = p_selectivity * math.log(p_constraint_effect / p_unconstraint_effect)
+                ii_e = p_selectivity * p_informativeness
                 ii_effect_array[effect_state] = ii_e
             
             ii_cause_array = np.zeros((rows))
@@ -57,8 +62,14 @@ class intrinsic_information(integrated_information_theory):
 
                 p_unconstraint_cause = tbs_columns_average[current_state]
                 p_selectivity = p_constraint_cause / (tbs_columns_average[current_state] * rows)
+                p_informativeness = math.log(p_constraint_cause / p_unconstraint_cause)
+                
+                if not self.has_informativeness(): 
+                    p_informativeness = 1.0
+                if not self.has_selectivity(): 
+                    p_selectivity = 1.0
 
-                ii_cause = p_selectivity * math.log(p_constraint_cause / p_unconstraint_cause)
+                ii_cause = p_selectivity * p_informativeness
                 ii_cause_array[cause_state] = ii_cause
             
             effect_state_index = np.argmax(ii_effect_array)
@@ -81,10 +92,10 @@ class intrinsic_information(integrated_information_theory):
 
         return mean_ii
 
-    def calculate_iit_actual(self, entity: iit_entity, tpm_sbs: np.ndarray) -> float :
+    def calculate_iit_actual(self, entity, tpm_sbs):
         tbs_columns_average = tpm_sbs.mean(axis=0)
         rows = tpm_sbs.shape[0]
-        markov_chain = entity.markov_chain
+        markov_chain = entity.get_markov_chain()
         total_ii_value = 0
         for idx, current_state in enumerate(markov_chain):
             current_state_index = pyphi.convert.state2le_index(current_state)
@@ -121,3 +132,17 @@ class intrinsic_information(integrated_information_theory):
         
         avg_ii_value = total_ii_value / (len(markov_chain) -1)
         return avg_ii_value
+
+    def has_informativeness(self):
+        if self.get_config().has_informativeness is None: 
+            return True
+        return self.get_config().has_informativeness
+
+    def has_selectivity(self):
+        if self.get_config().has_selectivity is None: 
+            return True
+        return self.get_config().has_selectivity
+
+    def get_config(self) -> intrinsic_information_config: 
+        return super().get_config()    
+

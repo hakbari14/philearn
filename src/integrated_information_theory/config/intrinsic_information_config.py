@@ -7,6 +7,8 @@ from typing import Optional
 class intrinsic_information_config(integrated_information_theory_config): 
 
     calculation_type: Optional[ii_calculation_type_enum] = None
+    has_informativeness : Optional[bool] = None
+    has_selectivity : Optional[bool] = None
     
     def vaidate(self):
         super().vaidate()

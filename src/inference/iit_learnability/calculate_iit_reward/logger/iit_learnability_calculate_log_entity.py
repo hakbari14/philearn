@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
 from typing import Optional, List
+import numpy as np 
 
 @dataclass
 class iit_learnability_calculate_log_entity:
 
-    ID : Optional[str] = None
+    ID : Optional[int] = None
     self_consistency_ID : Optional[str] = None
     sample_ID : Optional[str] = None
     problem_id : Optional[str] = None
@@ -23,6 +24,7 @@ class iit_learnability_calculate_log_entity:
     iit_reward_raw_actual : Optional[float] = 0.0
     iit_reward_raw : Optional[float] = 0.0
     iit_reward : Optional[float] = 0.0
+    completion_mean_representation: Optional[np.ndarray] = None
 
     def equal(self, x):
         return self.ID == x.ID
@@ -42,4 +44,6 @@ class iit_learnability_calculate_log_entity:
             raise Exception('target is required')
         if self.iit_reward_settings is None:
             raise Exception('target is required')
+        if self.completion_mean_representation is None:
+            raise Exception('completion_mean_representation is required')
         
