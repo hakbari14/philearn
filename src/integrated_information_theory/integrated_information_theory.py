@@ -233,7 +233,7 @@ class integrated_information_theory(ABC):
 
     def calculate_reduced_dimention(self, tokens_count: int) -> int:
         if self.get_config().adaptive_dim == False:
-            return self.get_config().adaptive_dim, self.get_config().reduced_dimension
+            return self.get_config().reduced_dimension, self.get_config().reduced_dimension
         
         for i in range(3,10):
             next_tpm_matrix_size = pow(2, i + 1) * pow(2, i + 1)
@@ -545,7 +545,7 @@ class integrated_information_theory(ABC):
 
         return iit_entity_list
 
-    def get_config(self): 
+    def get_config(self) -> integrated_information_theory_config: 
         return self.config
 
     def set_config(self, value): 

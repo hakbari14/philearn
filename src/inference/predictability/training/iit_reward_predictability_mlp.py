@@ -8,16 +8,16 @@ import torch
 
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
-from sklearn.decomposition import PCA
 from sklearn.metrics import accuracy_score
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.preprocessing import StandardScaler
 from src.inference.predictability.training.iit_reward_learnability_metrics import iit_reward_learnability_metrics
 from tqdm import tqdm
 
+
 class RewardMLP(nn.Module):
 
-    def __init__(self, input_dim=128, hidden_dim=32, dropout=0.3):
+    def __init__(self, input_dim: int, hidden_dim: int = 32, dropout: float = 0.3):
         super().__init__()
 
         self.network = nn.Sequential(
@@ -36,34 +36,35 @@ class iit_reward_predictability_mlp:
     SETTING_COLUMN = "IIT_Reward_Settings"
     REWARD_COLUMNS = ["IIT_Reward_Raw", "IIT_Reward"]
 
+    MAX_FEATURE_DIM = 512
+
     def __init__(
         self,
-        dataframe,
-        low_high_ratio=0.1,
-        test_size=0.2,
-        seed=42,
-        pca_components=128,
-        hidden_dim=32,
-        dropout=0.3,
-        learning_rate=1e-3,
-        weight_decay=1e-4,
-        batch_size=32,
-        max_epochs=200,
-        patience=20,
-        val_size=0.2,
+        dataframe: pd.DataFrame,
+        low_high_ratio: float = 0.1,
+        test_size: float = 0.2,
+        seed: int = 42,
+        hidden_dim: int = 32,
+        dropout: float = 0.3,
+        learning_rate: float = 1e-3,
+        weight_decay: float = 1e-4,
+        batch_size: int = 32,
+        max_epochs: int = 200,
+        patience: int = 20,
+        val_size: float = 0.2,
         device=None,
     ):
+
         self.df = dataframe.copy()
 
         self.prompt_column = "Sample_ID"
-        self.representation_column = "Completion_Mean_Representation"
+        self.representation_column = "Representation_For_Training"
 
         self.low_high_ratio = low_high_ratio
         self.test_size = test_size
         self.val_size = val_size
         self.seed = seed
 
-        self.pca_components = pca_components
         self.hidden_dim = hidden_dim
         self.dropout = dropout
 
@@ -73,10 +74,12 @@ class iit_reward_predictability_mlp:
         self.batch_size = batch_size
         self.max_epochs = max_epochs
         self.patience = patience
+
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
 
         # Models are indexed by (reward_setting, reward_column)
         self.models = {}
+
         self.expected_shape = None
 
     @staticmethod
@@ -86,16 +89,16 @@ class iit_reward_predictability_mlp:
 
         try:
             arr = np.asarray(value, dtype=np.float32)
-            if arr.size == 0 or not np.isfinite(arr).all():
+            if arr.ndim != 1 or arr.size == 0:
                 return None
-
-            return arr.reshape(-1)
-
+            if not np.isfinite(arr).all():
+                return None
+            return arr
         except (ValueError, TypeError, OverflowError):
             return None
 
     def prepare_dataframe(self):
-        df = self.df
+        df = self.df.copy()
 
         required_columns = [
             self.prompt_column,
@@ -120,20 +123,26 @@ class iit_reward_predictability_mlp:
             ]
         ).copy()
 
-        # Representations are already numerical in Parquet
+        # Parse numerical representations
         df["_representation"] = df[self.representation_column].apply(self.parse_representation)
         df = df[df["_representation"].notna()].copy()
 
-        # Ensure all representations have identical dimensions
         if df.empty:
             raise ValueError("No valid samples found.")
 
+        # Validate representation dimensions
         dimensions = df["_representation"].apply(len).unique()
 
         if len(dimensions) != 1:
-            raise ValueError("Inconsistent representation dimensions found.")
+            raise ValueError(f"Inconsistent representation dimensions found: {dimensions.tolist()}")
 
         self.expected_shape = int(dimensions[0])
+        if not 1 <= self.expected_shape <= self.MAX_FEATURE_DIM:
+            raise ValueError(
+                f"Representation dimension must be between 1 and "
+                f"{self.MAX_FEATURE_DIM}, but found {self.expected_shape}."
+            )
+
         return df
 
     def create_reward_labels(self, df, reward_column):
@@ -141,7 +150,12 @@ class iit_reward_predictability_mlp:
         selected_groups = []
 
         for prompt_id, group in data.groupby(self.prompt_column, sort=False):
-            group = group.sort_values(reward_column, ascending=True, kind="stable")
+            group = group.sort_values(
+                reward_column,
+                ascending=True,
+                kind="stable",
+            )
+
             n = len(group)
 
             n_low = int(n * self.low_high_ratio)
@@ -159,12 +173,10 @@ class iit_reward_predictability_mlp:
             selected_groups.extend([low, high])
 
         if not selected_groups:
-            raise ValueError(
-                "No prompts have enough samples "
-                "for low/high reward labeling."
-            )
+            raise ValueError("No prompts have enough samples for low/high reward labeling.")
 
         selected = pd.concat(selected_groups, ignore_index=True)
+
         return selected.sample(frac=1, random_state=self.seed).reset_index(drop=True)
 
     def _split(self, X, y, groups, fraction, seed):
@@ -175,16 +187,12 @@ class iit_reward_predictability_mlp:
             raise RuntimeError("Group leakage detected")
 
         if (len(np.unique(y[train_idx])) < 2 or len(np.unique(y[holdout_idx])) < 2):
-            raise ValueError(
-                "Both classes are required in each split; "
-                "try another seed."
-            )
+            raise ValueError("Both classes are required in each split; try another seed.")
 
         return train_idx, holdout_idx
 
     def _evaluate(self, model, X, y):
         model.eval()
-
         with torch.no_grad():
             logits = model(torch.from_numpy(X).to(self.device)).cpu()
             probs = torch.sigmoid(logits).numpy()
@@ -199,11 +207,17 @@ class iit_reward_predictability_mlp:
         if torch.cuda.is_available():
             torch.cuda.manual_seed_all(self.seed)
 
+        # Create low/high reward labels
         data = self.create_reward_labels(df, reward_column)
         X = np.stack(data["_representation"].to_numpy()).astype(np.float32)
         y = data["label"].to_numpy(dtype=np.int64)
-
         groups = data[self.prompt_column].to_numpy()
+
+        # Validate feature dimension
+        input_dim = X.shape[1]
+
+        if not 1 <= input_dim <= self.MAX_FEATURE_DIM:
+            raise ValueError(f"Invalid feature dimension: {input_dim}")
 
         # Train / Test split
         trainval_idx, test_idx = self._split(X, y, groups, self.test_size, self.seed)
@@ -221,30 +235,14 @@ class iit_reward_predictability_mlp:
         # Standardization
         scaler = StandardScaler()
 
-        X_train = scaler.fit_transform(X[train_idx])
-        X_val = scaler.transform(X[val_idx])
-        X_test = scaler.transform(X[test_idx])
+        X_train = scaler.fit_transform(X[train_idx]).astype(np.float32)
+        X_val = scaler.transform(X[val_idx]).astype(np.float32)
+        X_test = scaler.transform(X[test_idx]).astype(np.float32)
 
-        max_components = min(len(train_idx), X_train.shape[1])
-
-        if self.pca_components > max_components:
-            raise ValueError(
-                f"PCA components ({self.pca_components}) "
-                f"exceed maximum ({max_components})."
-            )
-
-        # PCA
-        pca = PCA(n_components=self.pca_components, svd_solver="randomized", random_state=self.seed)
-        X_train = np.ascontiguousarray(pca.fit_transform(X_train), dtype=np.float32)
-        X_val = np.ascontiguousarray(pca.transform(X_val), dtype=np.float32)
-        X_test = np.ascontiguousarray(pca.transform(X_test), dtype=np.float32)
-
-        # Model
-        model = RewardMLP(self.pca_components, self.hidden_dim, self.dropout).to(self.device)
-
+        # Model: original representation without PCA
+        model = RewardMLP(input_dim=input_dim, hidden_dim=self.hidden_dim, dropout=self.dropout).to(self.device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay)
         criterion = nn.BCEWithLogitsLoss()
-
         dataset = TensorDataset(torch.from_numpy(X_train), torch.from_numpy(y[train_idx].astype(np.float32)))
         loader = DataLoader(dataset, batch_size=self.batch_size, shuffle=True, generator=torch.Generator().manual_seed(self.seed))
 
@@ -259,21 +257,20 @@ class iit_reward_predictability_mlp:
         # Training
         for epoch in range(1, self.max_epochs + 1):
             model.train()
-
             for bx, by in loader:
                 bx = bx.to(self.device)
                 by = by.to(self.device)
-
                 optimizer.zero_grad()
                 loss = criterion(model(bx), by)
                 loss.backward()
                 optimizer.step()
 
+            # Validation
             model.eval()
-
             with torch.no_grad():
                 val_loss = float(criterion(model(val_x), val_y).item())
 
+            # Early Stopping
             if val_loss < best_loss - 1e-5:
                 best_loss = val_loss
                 best_epoch = epoch
@@ -301,40 +298,28 @@ class iit_reward_predictability_mlp:
         self.models[model_key] = {
             "model": model,
             "scaler": scaler,
-            "pca": pca,
+            "input_dim": input_dim,
         }
 
         return {
             "Model": "MLP",
             "IIT_Reward_Settings": reward_setting,
             "Reward": reward_column,
-
             "Low_High_Ratio": self.low_high_ratio,
-
             "Auroc": calculator.calculate_auroc(),
             "R2": calculator.calculate_r2(),
             "Spearman": calculator.calculate_spearman(),
             "pairwise_ranking": calculator.calculate_pairwise_ranking_accuracy(),
             "Accuracy": accuracy,
-
             "Train_Samples": len(train_idx),
             "Validation_Samples": len(val_idx),
             "Test_Samples": len(test_idx),
-
             "Train_Prompts": len(set(groups[train_idx])),
             "Validation_Prompts": len(set(groups[val_idx])),
             "Test_Prompts": len(set(groups[test_idx])),
-
             "Low_Samples": int((y == 0).sum()),
             "High_Samples": int((y == 1).sum()),
-
-            "Feature_Dim": X.shape[1],
-            "PCA_Dim": self.pca_components,
-
-            "PCA_Explained_Variance": float(
-                pca.explained_variance_ratio_.sum()
-            ),
-
+            "Feature_Dim": input_dim,
             "Best_Epoch": best_epoch,
             "Validation_Loss": best_loss,
         }
@@ -346,37 +331,53 @@ class iit_reward_predictability_mlp:
             raise ValueError(f"Model not found for {model_key}")
 
         components = self.models[model_key]
-        vectors = [self.parse_representation(r) for r in representations]
 
-        if any(v is None or v.size != self.expected_shape for v in vectors):
-            raise ValueError("Invalid representation shape or values.")
+        vectors = [self.parse_representation(r) for r in representations]
+        input_dim = components["input_dim"]
+
+        if any(v is None or v.size != input_dim for v in vectors):
+            raise ValueError(
+                f"Representations must contain exactly "
+                f"{input_dim} finite features."
+            )
+
+        if not vectors:
+            return np.empty((0,), dtype=np.float32)
 
         X = np.stack(vectors).astype(np.float32)
-        X = components["scaler"].transform(X)
-        X = np.ascontiguousarray(components["pca"].transform(X), dtype=np.float32)
+        X = components["scaler"].transform(X).astype(np.float32)
 
         model = components["model"]
         model.eval()
 
         with torch.no_grad():
-            return torch.sigmoid(model(torch.from_numpy(X).to(self.device))).cpu().numpy()
+            logits = model(torch.from_numpy(X).to(self.device))
+            probabilities = torch.sigmoid(logits).cpu().numpy()
+
+        return probabilities
 
     def run(self):
         df = self.prepare_dataframe()
+
         results = []
         # Train independently for each reward setting
         reward_settings = df[self.SETTING_COLUMN].drop_duplicates().tolist()
-        for reward_setting in enumerate(tqdm(reward_settings, desc="MLP Training per Reward Setting")):
+
+        for index, reward_setting in enumerate(tqdm(reward_settings, desc="MLP Training per Reward Setting")):
             setting_df = df[df[self.SETTING_COLUMN] == reward_setting].copy()
-            print(f"\nProcessing IIT Reward Setting: {reward_setting}")
+
+            print(
+                f"\n[{index + 1}/{len(reward_settings)}] "
+                f"Processing IIT Reward Setting: {reward_setting}"
+            )
+
             for reward_column in self.REWARD_COLUMNS:
                 try:
                     result = self.train_single_reward(setting_df, reward_setting, reward_column)
                     results.append(result)
-                except ValueError as exc:
+                except (ValueError, RuntimeError) as exc:
                     print(
                         f"Skipped [{reward_setting} | "
                         f"{reward_column}]: {exc}"
                     )
-
         return results

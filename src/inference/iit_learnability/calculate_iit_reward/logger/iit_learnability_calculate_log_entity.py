@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Optional, List
+import numpy as np 
 
 @dataclass
 class iit_learnability_calculate_log_entity:
@@ -19,6 +20,7 @@ class iit_learnability_calculate_log_entity:
     compared_final_answer : Optional[str] = None
     accuracy : Optional[bool] = None
 
+    representation_for_training: Optional[np.ndarray] = None
     iit_reward_settings : Optional[str] = None
     iit_reward_raw_actual : Optional[float] = 0.0
     iit_reward_raw : Optional[float] = 0.0
@@ -32,6 +34,7 @@ class iit_learnability_calculate_log_entity:
             raise Exception('ID is required')
         if self.self_consistency_ID is None:
             raise Exception('ID is required')
+        
         if self.sample_ID is None:
             raise Exception('Sample ID is required')
         if self.prompt is None or len(self.prompt) == 0:
@@ -40,6 +43,13 @@ class iit_learnability_calculate_log_entity:
             raise Exception('split is required')
         if self.target is None:
             raise Exception('target is required')
+        
         if self.iit_reward_settings is None:
-            raise Exception('target is required')
+            raise Exception('iit_reward_settings is required')
+        if self.iit_reward_raw is None:
+            raise Exception('iit_reward_raw is required')
+        if self.iit_reward is None:
+            raise Exception('iit_reward is required')
+        if self.representation_for_training is None:
+            raise Exception('representation_for_training is required')
         

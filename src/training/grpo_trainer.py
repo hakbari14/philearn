@@ -25,15 +25,12 @@ class grpo_trainer(ABC):
         self.trainer = None
         self.logger = None
         self.config.model_name = my_utils.refine_modelname(self.config.model_name)
+        self.iit_calculator = None
     
     def train(self):
-        try:
-            trainer = self.get_trainer()
-            trainer.model.config.use_cache = False
-            trainer.train()
-        finally:
-            if self.logger is not None:
-                self.logger.close()
+        trainer = self.get_trainer()
+        trainer.model.config.use_cache = False
+        trainer.train()
 
     def get_trainer(self):
         if self.trainer is None:
@@ -53,9 +50,9 @@ class grpo_trainer(ABC):
         return self.trainer
 
     def get_reward_funcs(self):
-        if training_type_enum.IIT == self.training_type:
+        if training_type_enum.IIT == self.config.training_type:
             return [self.accuracy_reward, self.calculate_iit_reward]
-        elif training_type_enum.BASELINE == self.training_type:
+        elif training_type_enum.BASELINE == self.config.training_type:
             return [self.accuracy_reward]
         else:
             return []
@@ -71,7 +68,7 @@ class grpo_trainer(ABC):
         trainer = self.get_trainer()
         model = trainer.model
         tokenizer = trainer.processing_class
-
+        
         rewards = []
         result_list: list[iit_entity] = []
         for i, (prompt, completion) in enumerate(zip(prompts, completions)):
@@ -88,9 +85,9 @@ class grpo_trainer(ABC):
 
             try:
                 refine_prompt = self.representation.clean_prompt_for_phi(prompt)
-                prompt_emb, _, _ = self.representation.extract_representation(refine_prompt, model, tokenizer, self.get_layer_type())
+                prompt_emb, _, _ = self.representation.extract_representation(refine_prompt, model, tokenizer, self.get_iit_calculator().config.layer_type)
                 entity.set_prompt_embedding(prompt_emb)
-                completion_emb, completion_loss, _ = self.representation.extract_representation(completion, model, tokenizer, self.get_layer_type())
+                completion_emb, completion_loss, _ = self.representation.extract_representation(completion, model, tokenizer, self.get_iit_calculator().config.layer_type)
                 entity.set_completion_loss(completion_loss)
                 entity.set_completion_embedding_and_shape(completion_emb)
                 entity.add_token_list(tokenizer, completion, completion_emb)
@@ -104,28 +101,19 @@ class grpo_trainer(ABC):
         
         calcutable_list: list[iit_entity] = list(filter(lambda x: x.is_calcutable() , result_list))
         calculated_list = self.get_iit_calculator().calculate(calcutable_list)
-        log_list: list[training_log_entity] = []
+        
         for x in result_list:
             try:
                 i = x.key
-                split = split_list[i]
-                problem_id = problem_ids[i] if problem_ids is not None else None
-                trainer_global_step = trainer_state.global_step
-                sample_ID = x.prompt_ID
+                sample_ID = str(x.promptID)
                 prompt = x.prompt
                 completion = x.completion
                 
-                log = training_log_entity()
-                log.sample_ID = sample_ID
-                log.problem_id = problem_id
-                log.split = split
-                log.trainer_global_step = trainer_global_step
-                log.prompt = prompt
-                log.completion = completion
-                log.target = target[i]
-                log.token_count = x.token_count
-                log.completion_embedding_shape = x.completion_embedding_shape
-                log.completion_loss = x.completion_loss.item() if x.completion_loss is not None else None
+                log : training_log_entity = self.find_log_accuracy(sample_ID, completion)
+                if log is None: continue
+                
+                log.completion_embedding_shape = str(x.completion_embedding_shape) if x.completion_embedding_shape is not None else None
+                log.completion_loss = x.completion_loss if x.completion_loss is not None else None
 
                 calculated_entity_list: list[iit_entity] = list(filter(lambda r: r.key == x.key , calculated_list))
                 if calculated_entity_list is not None and len(calculated_entity_list) == 1:
@@ -134,24 +122,13 @@ class grpo_trainer(ABC):
                     log.iit_reward = calculated_entity.iit_reward
                     log.iit_reward_after_coefficient = log.iit_reward * (1.0 - self.config.coefficient_accuracy_reward)
 
-                log_list.append(log)
                 rewards.append(log.iit_reward_after_coefficient)
             except Exception as e:
                 rewards.append(0.0)
                 print(f"[Error] calculate_iit_reward[create log]: {e}")
-
-        if log_metric is not None:
-            iit_reward_raw_list = [log.iit_reward_raw for log in log_list]            
-            log_metric("step_iit_reward_raw", float(np.mean(iit_reward_raw_list)))
-            log_metric("step_iit_reward_raw_std", float(np.std(iit_reward_raw_list)))
-
-            iit_reward_list = [log.iit_reward for log in log_list]            
-            log_metric("step_iit_reward", float(np.mean(iit_reward_list)))
-            log_metric("step_iit_reward_std", float(np.std(iit_reward_list)))
-
-
-        self.get_logger().convert_and_append()
-        self.get_logger().flush()
+        
+        self.add_iit_log_metrics(log_metric)
+        self.get_logger().write_to_log_file()
         return rewards
 
     def accuracy_reward(self, completions, target, log_metric=None, **kwargs):
@@ -164,26 +141,25 @@ class grpo_trainer(ABC):
         trainer_state = kwargs.get("trainer_state", None)
         trainer_global_step = trainer_state.global_step
 
+        trainer = self.get_trainer()
+        tokenizer = trainer.processing_class
+
         log_list: list[training_log_entity] = self.get_log_list(trainer_global_step, split_list, sample_ids, problem_ids, questions, prompts, completions, target)
         for log in log_list: 
+            log.token_count = len(tokenizer.encode(log.completion, add_special_tokens=False))
             rewards.append(log.accuracy_reward_after_coefficient)
 
         if log_metric is not None:
             accuracy_list = [log.accuracy_reward for log in log_list]            
             log_metric("step_accuracy_reward", float(np.mean(accuracy_list)))
-            log_metric("step_accuracy_reward_std", float(np.std(accuracy_list)))
 
+        self.get_logger().add_buffer(log_list)
         if training_type_enum.ACCURACY_REWARD == self.config.training_type:
-            self.get_logger().convert_and_append(log_list)
+            self.get_logger().write_to_log_file()
 
         return rewards
 
     def get_log_list(self, trainer_global_step, split_list, sample_ids, problem_ids, questions, prompts, completions, target) -> list[training_log_entity]:
-        log_list = self.get_logger().get_log_list(trainer_global_step)
-        
-        if len(log_list) > 0:
-            return log_list
-
         log_list: list[training_log_entity] = []
         for i, (completion, gt, question) in enumerate(zip(completions, target, questions)):
             split = split_list[i]
@@ -192,11 +168,11 @@ class grpo_trainer(ABC):
             prompt = prompts[i]
 
             log = training_log_entity()
-            log.ID = f'{sample_ID}_{i}' 
-            log.sample_ID = sample_ID
-            log.problem_id = problem_id
+            log.ID = f'{sample_ID}_{i}_{trainer_global_step}' 
+            log.sample_ID = str(sample_ID)
+            log.problem_id = str(problem_id)
             log.split = split
-            log.trainer_global_step = trainer_global_step
+            log.trainer_global_step = str(trainer_global_step)
             log.question = question
             log.prompt = prompt
             log.target = gt
@@ -217,12 +193,31 @@ class grpo_trainer(ABC):
             except Exception:
                 log.accuracy = False
                 log.accuracy_reward = 0.0
-            
+                log.accuracy_reward_after_coefficient = 0.0
+                
             log_list.append(log)
-            self.get_logger().add_to_buffer(log)
         
         return log_list
     
+    def add_iit_log_metrics(self, log_metric) -> None:
+        log_list: list[training_log_entity] = self.get_logger().get_buffer()
+        if log_metric is None:
+            return 
+        
+        iit_reward_raw_list = [log.iit_reward_raw for log in log_list if log.iit_reward_raw is not None]
+        step_iit_reward_raw = float(np.mean(iit_reward_raw_list)) if len(iit_reward_raw_list) > 0 else 0.0
+        log_metric("step_iit_reward_raw", step_iit_reward_raw)
+
+        iit_reward_list = [log.iit_reward for log in log_list if log.iit_reward is not None]
+        step_iit_reward = float(np.mean(iit_reward_list)) if len(iit_reward_list) > 0 else 0.0
+        log_metric("step_iit_reward", step_iit_reward)
+        
+    def find_log_accuracy(self, sample_ID: str, completion: str) -> training_log_entity:
+        for log in self.get_logger().get_buffer():
+            if log.completion == completion and log.sample_ID == sample_ID:
+                return log
+        return None
+        
     @abstractmethod
     def get_iit_calculator(self) -> integrated_information_theory:
         pass

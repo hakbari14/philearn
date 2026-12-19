@@ -17,30 +17,21 @@ class iit_predictive_learnability(ABC):
         self.seed = seed
 
     def predict(self, from_run_number: int , to_run_number: int) -> None:
-        for run_number in range(from_run_number,to_run_number):
+        for run_number in range(from_run_number, to_run_number):
             print(f"{'*' * 100}  Run Number {run_number}  {'*' * 100}")
-            
-            df = self.transfer_representations(run_number)
+
+            logger = self.create_logger(run_number)
+            df = pd.read_parquet(logger.filename)
             results = []
 
-            # learner = iit_reward_predictability_logistic_regression(dataframe = df, low_high_ratio = self.low_high_ratio, test_size = self.test_size)
-            # results.extend(learner.run())
+            learner = iit_reward_predictability_logistic_regression(dataframe = df, low_high_ratio = self.low_high_ratio, test_size = self.test_size)
+            results.extend(learner.run())
 
             learner = iit_reward_predictability_mlp(dataframe = df, low_high_ratio = self.low_high_ratio, test_size = self.test_size)
             results.extend(learner.run())
 
-            columns = ["Model", "Reward", "R2", "Spearman","Auroc","pairwise_ranking","Accuracy"]
-            df = pd.DataFrame(results)[columns]
-            df = df.sort_values(by=["Reward", "Model"], ascending=True,).reset_index(drop=True)
-            print(df.to_string(index=False, na_rep="N/A",
-                formatters={
-                    "R2": lambda x: f"{x:.4f}",
-                    "Spearman": lambda x: f"{x:.4f}",
-                    "Auroc": lambda x: f"{x:.4f}",
-                    "pairwise_ranking": lambda x: f"{x:.4f}",
-                    "Accuracy": lambda x: f"{x:.4f}",
-                },
-            ))
+            results_df = pd.DataFrame(results)
+            results_df.to_csv(self.get_result_filename(run_number), index=False, encoding="utf-8")
             
             print(f"{'*' * 210}")
 
@@ -145,23 +136,10 @@ class iit_predictive_learnability(ABC):
         return float(np.mean(subset_max_values))
 
 
-    def transfer_representations(self, run_number: int) -> pd.DataFrame:
-        logger = self.create_logger(run_number)
-        source_df = pd.read_parquet(logger.filename)
-
-        self_consistency_logger = self.create_logger_self_consistency(run_number)
-        target_df = pd.read_parquet(self_consistency_logger.filename)
-
-        representation_map = target_df.set_index("ID")["Completion_Mean_Representation"]
-        result_df = source_df.copy()
-        result_df["Completion_Mean_Representation"] = result_df["Self_Consistency_ID"].map(representation_map)
-        return result_df
-    
-    @abstractmethod
-    def create_logger_self_consistency(self, run_number: int) -> iit_learnability_logger:
-        pass
-
     @abstractmethod
     def create_logger(self, run_number) -> iit_learnability_calculate_logger:
         pass
 
+    @abstractmethod
+    def get_result_filename(self, run_number: int) -> str:
+        pass

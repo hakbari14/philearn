@@ -94,7 +94,7 @@ class grpo_trainer_iir_balanced_deepSeek_r1(grpo_trainer):
 
     def get_logger(self):
         if self.logger is None:
-            self.logger = training_logger(log_file_name = 'live_logs/iir_balanced_deepSeek_r1/iir_balanced_deepSeek_r1.csv')
+            self.logger = training_logger(filename = 'live_logs/iir_balanced_deepSeek_r1/iir_balanced_deepSeek_r1.csv')
         return self.logger
 
 

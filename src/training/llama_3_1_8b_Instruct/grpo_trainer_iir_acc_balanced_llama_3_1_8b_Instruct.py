@@ -7,6 +7,7 @@ from src.datasets.math.open_thoughts.open_thoughts_dataset import open_thoughts_
 from src.datasets.dataset_config import dataset_config
 from src.training.training_config import training_config
 from trl import GRPOConfig, ModelConfig
+from src.utils.utility import my_utils
 
 class grpo_trainer_iir_acc_balanced_llama_3_1_8b_Instruct(grpo_trainer): 
 
@@ -29,7 +30,7 @@ class grpo_trainer_iir_acc_balanced_llama_3_1_8b_Instruct(grpo_trainer):
     def get_model_config(self):
         if self.model_config is None:
             self.model_config = ModelConfig(
-                model_name_or_path = self.config.model_name,
+                model_name_or_path = my_utils.refine_modelname(self.config.model_name),
                 attn_implementation="flash_attention_2",
                 use_peft=True,
                 lora_r=4096,
@@ -79,22 +80,23 @@ class grpo_trainer_iir_acc_balanced_llama_3_1_8b_Instruct(grpo_trainer):
     def get_iit_calculator(self):
         if self.iit_calculator is None:
             config = intrinsic_information_config()
-            config.set_calculation_type(ii_calculation_type_enum.SUM)
-            config.set_adaptive_dim(False)
-            config.set_reduced_dim(5)
-            config.set_tpm_creation_type(tpm_creation_type_enum.PROMPT)
-            config.set_layer_type(iit_layer_type_enum.SOME)
-            config.set_threashold_type(iit_threashold_type_enum.AVERAGE)
-            config.set_last_layer_computation_type(last_layer_computation_type_enum.EXP)
-            config.set_last_layer_computation_param(0.8)
-            config.set_granularity(granularity_enum.TOKEN)
+            config.name = 'iir_acc_balanced'
+            config.calculation_type = ii_calculation_type_enum.SUM
+            config.adaptive_dim = False
+            config.reduced_dimension = 5
+            config.tpm_creation_type = tpm_creation_type_enum.PROMPT
+            config.layer_type = iit_layer_type_enum.SOME
+            config.threashold_type = iit_threashold_type_enum.AVERAGE
+            config.last_layer_computation_type = last_layer_computation_type_enum.EXP
+            config.last_layer_computation_param = 0.8
+            config.granularity = granularity_enum.TOKEN
             self.iit_calculator = intrinsic_information(config)
 
         return self.iit_calculator
 
     def get_logger(self):
         if self.logger is None:
-            self.logger = training_logger(log_file_name = 'live_logs/iir_acc_balanced_llama_3_1_8b_Instruct/iir_acc_balanced_llama_3_1_8b_Instruct.csv')
+            self.logger = training_logger(filename = 'live_logs/iir_acc_balanced_llama_3_1_8b_Instruct/iir_acc_balanced_llama_3_1_8b_Instruct.csv')
         return self.logger
 
 

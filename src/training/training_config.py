@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from src.utils.enums_class import training_type_enum, confidence_type_enum, confidence_reward_calculation_type_enum
+from src.utils.enums_class import training_type_enum
 
 
 @dataclass

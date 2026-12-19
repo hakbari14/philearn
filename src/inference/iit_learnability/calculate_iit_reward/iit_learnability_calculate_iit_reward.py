@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from tqdm import tqdm
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from collections import defaultdict
+from sklearn import decomposition
 
 import multiprocessing as mp
 import logging
@@ -18,6 +19,7 @@ from src.integrated_information_theory.config.integrated_information_config impo
 from src.integrated_information_theory.config.integrated_information_theory_config import integrated_information_theory_config
 from src.integrated_information_theory.intrinsic_information import intrinsic_information
 from src.integrated_information_theory.integrated_information import integrated_information
+import numpy as np
 
 from src.utils.enums_class import (
     ii_calculation_type_enum,
@@ -28,7 +30,6 @@ from src.utils.enums_class import (
     ii_phi_type_enum,
     granularity_enum
 )
-import pandas as pd 
 
 
 logging.basicConfig(
@@ -40,15 +41,19 @@ logging.basicConfig(
 
 class iit_learnability_calculate_iit_reward(ABC):
 
-    def __init__(self, n_processes: int, batch_size: int):
+    def __init__(self, n_processes: int, batch_size: int, seed: int = 42):
         self.n_processes = n_processes
         self.batch_size = batch_size
+        self.seed = seed
 
         if self.n_processes <= 0:
             raise ValueError("n_processes must be positive")
 
         if self.batch_size <= 0:
             raise ValueError("batch_size must be positive")
+
+        if self.seed <= 0:
+            raise ValueError("seed for PCA is required")
 
 
     def calculate_iit_reward(self, from_run_number: int, to_run_number: int) -> None:
@@ -103,7 +108,7 @@ class iit_learnability_calculate_iit_reward(ABC):
                     end = min(start + self.batch_size, len(logs))
                     batch = logs[start:end]
 
-                    future = executor.submit(iit_learnability_calculate_iit_reward.calculate_iit_reward_iit_calculator, config, batch)
+                    future = executor.submit(iit_learnability_calculate_iit_reward.calculate_iit_reward_iit_calculator, config, batch, self.seed)
                     futures[future] = (sample_ID, len(batch))
 
             # Collect and merge results in the main process
@@ -126,9 +131,28 @@ class iit_learnability_calculate_iit_reward(ABC):
 
         return result_list
 
+    def calculate_iit_reward_parallel_debug(self, config: integrated_information_theory_config, log_list: list[iit_learnability_log_entity]) -> list[iit_learnability_calculate_log_entity]:
+        if not log_list:
+            return []
+
+        result_list: list[iit_learnability_calculate_log_entity] = []
+
+        grouped_logs = defaultdict(list)
+        for log in log_list:
+            grouped_logs[log.sample_ID].append(log)
+
+        for _, logs in grouped_logs.items():
+            for start in range(0, len(logs), self.batch_size):
+                end = min(start + self.batch_size, len(logs))
+                batch = logs[start:end]
+
+                result_list.extend(iit_learnability_calculate_iit_reward.calculate_iit_reward_iit_calculator(config, batch, self.seed))
+
+        return result_list
+
 
     @staticmethod
-    def calculate_iit_reward_iit_calculator(config: integrated_information_theory_config, batch: list[iit_learnability_log_entity]) -> list[iit_learnability_calculate_log_entity]:
+    def calculate_iit_reward_iit_calculator(config: integrated_information_theory_config, batch: list[iit_learnability_log_entity], seed: int) -> list[iit_learnability_calculate_log_entity]:
         reduced_dim = config.reduced_dimension
         entity_list: list[iit_entity] = []
         # Step 1: Create IIT entities
@@ -194,6 +218,10 @@ class iit_learnability_calculate_iit_reward(ABC):
             new_log.iit_reward = entity.get_iit_reward()
             new_log.iit_reward_raw = entity.get_iit_reward_raw()
             new_log.iit_reward_raw_actual = entity.get_iit_reward_raw_actual()
+            
+            X = log.completion_mean_representation.astype(np.float32, copy=False)
+            pca = decomposition.PCA(n_components = X.shape[0], random_state = seed)
+            new_log.representation_for_training = pca.fit_transform(X).reshape(-1)
 
             new_log_list.append(new_log)
 

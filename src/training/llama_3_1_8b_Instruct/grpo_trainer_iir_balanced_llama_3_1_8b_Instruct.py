@@ -94,7 +94,7 @@ class grpo_trainer_iir_balanced_llama_3_1_8b_Instruct(grpo_trainer):
 
     def get_logger(self):
         if self.logger is None:
-            self.logger = training_logger(log_file_name = 'live_logs/iir_balanced_llama_3_1_8b_Instruct/iir_balanced_llama_3_1_8b_Instruct.csv')
+            self.logger = training_logger(filename = 'live_logs/iir_balanced_llama_3_1_8b_Instruct/iir_balanced_llama_3_1_8b_Instruct.csv')
         return self.logger
 
 

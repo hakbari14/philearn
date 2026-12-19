@@ -40,7 +40,7 @@ class granularity_enum(StrEnum):
     TOKEN = 'token'
 
 class training_type_enum(StrEnum):
-    BASELINE = 'baseline'
+    ACCURACY_REWARD = 'Accuracy_Reward'
     IIT = 'iit'
     ENTROPY = 'entropy'
     ADAPTIVE_LENGTH_PENALTY = 'adaptive_length_penalty'

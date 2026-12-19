@@ -1,4 +1,5 @@
 import numpy as np
+from src.integrated_information_theory.config.integrated_information_theory_config import integrated_information_theory_config
 
 class dimension_entity:
     
@@ -56,9 +57,9 @@ class dimension_entity:
     def get_ratio_metric(self):
         return self.get_normalized_mean_iit_reward() / (self.get_normalized_std_iit_reward() if self.get_normalized_std_iit_reward() != 0 else 1)
 
-    def get_difference_metric(self, config):
-        W_mean = config.get_coefficient_mean_reward_dimension()
-        W_std = config.get_coefficient_std_reward_dimension()
+    def get_difference_metric(self, config: integrated_information_theory_config) -> float:
+        W_mean = config.coefficient_mean_reward_dimension
+        W_std = config.coefficient_std_reward_dimension
         return W_mean * self.get_normalized_mean_iit_reward() - W_std* self.get_normalized_std_iit_reward()
 
     def set_mean_standard_deviation(self, iit_reward_list):

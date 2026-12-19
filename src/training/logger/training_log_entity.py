@@ -19,7 +19,7 @@ class training_log_entity:
     final_answer : Optional[str] = None
     compared_final_answer : Optional[str] = None
     completion_embedding_shape : Optional[str] = None
-    completion_loss : Optional[str] = None
+    completion_loss : Optional[float] = None
 
     accuracy_reward : Optional[float] = None
     accuracy_reward_after_coefficient : Optional[float] = 0.0
@@ -30,12 +30,17 @@ class training_log_entity:
 
     accuracy : Optional[bool] = None
 
-    def equal(self, x):
-        return self.ID == x.ID
+    def equal(self, x) -> bool:
+        if self.sample_ID != x.sample_ID:
+            return False
+        if self.split != x.split:
+            return False
+        if self.completion != x.completion:
+            return False
+        
+        return True
 
     def validate(self): 
-        if self.ID is None:
-            raise Exception('ID is required')
         if self.sample_ID is None:
             raise Exception('Sample ID is required')
         if self.prompt is None or len(self.prompt) == 0:

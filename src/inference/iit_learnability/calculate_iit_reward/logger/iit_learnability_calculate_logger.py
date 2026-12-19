@@ -32,6 +32,7 @@ class iit_learnability_calculate_logger(logger):
                 "IIT_Reward_Raw_Actual": pa.float64(),
                 "IIT_Reward_Raw": pa.float64(),
                 "IIT_Reward": pa.float64(),
+                "Representation_For_Training": pa.list_(pa.float32()),
             } 
                        
         )
@@ -60,6 +61,7 @@ class iit_learnability_calculate_logger(logger):
             log.iit_reward_raw_actual = a_row["IIT_Reward_Raw_Actual"]
             log.iit_reward_raw = a_row["IIT_Reward_Raw"]
             log.iit_reward = a_row["IIT_Reward"]
+            log.representation_for_training = a_row["Representation_For_Training"]
 
             log_list.append(log)
 
@@ -86,6 +88,7 @@ class iit_learnability_calculate_logger(logger):
                 'IIT_Reward_Raw_Actual': log.iit_reward_raw_actual, 
                 'IIT_Reward_Raw': log.iit_reward_raw, 
                 'IIT_Reward': log.iit_reward, 
+                'Representation_For_Training': log.representation_for_training, 
                 }
             records.append(b)
             
